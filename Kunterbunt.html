@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kunterbunt – Prototyp</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F6F4FF;--surf:#fff;--ink:#241838;--mute:#6E6585;--accent:#6C4CF1;--line:#E4DFF5;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17102A;--surf:#241A3D;--ink:#F3EFFF;--mute:#A99FC7;--accent:#9D86FF;--line:#392D5A}}
+:root[data-theme="dark"]{--bg:#17102A;--surf:#241A3D;--ink:#F3EFFF;--mute:#A99FC7;--accent:#9D86FF;--line:#392D5A}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',system-ui,sans-serif;font-size:17px;max-width:480px;margin-inline:auto;padding:16px 16px 90px}
+h1{font-size:28px;margin:6px 0 2px}h2{font-size:19px;margin:18px 0 6px}
+p{margin:0 0 12px;color:var(--mute)}
+.card{border-radius:28px;padding:22px;min-height:240px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;background:var(--accent);transition:background .3s;cursor:pointer}
+.card small{font-size:16px;opacity:.9}.card b{font-size:28px;line-height:1.2;font-weight:600;display:block}
+.big{font-size:60px;display:block;line-height:1.1}
+.card.flip{animation:flip .45s}
+@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.card.flip{animation:none}}
+.btn{display:block;width:100%;border:0;border-radius:18px;padding:15px;font:600 18px 'Fredoka',system-ui,sans-serif;background:var(--ink);color:var(--bg);margin-top:10px;cursor:pointer;text-align:center}
+.btn.alt{background:var(--surf);color:var(--ink);border:2px solid var(--line)}
+.row{display:flex;gap:8px;margin-top:12px}
+.chip{flex:1;border:2px solid var(--line);background:var(--surf);color:var(--ink);border-radius:14px;padding:10px 4px;font:400 16px 'Fredoka',system-ui,sans-serif;cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.timer{font-size:44px;font-weight:600;text-align:center;margin:10px 0 0}
+.prev{width:100%;border-radius:22px;margin-top:12px;max-height:300px;object-fit:cover}
+.moods .chip{font-size:28px}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+.slot{aspect-ratio:1;border-radius:18px;background-size:cover;background-position:center;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#fff;text-shadow:0 1px 3px #0009;cursor:pointer}
+.slot span{font-size:26px;line-height:1.1}
+.slot.empty{background:var(--surf)!important;border:2px dashed var(--line);color:var(--mute);text-shadow:none}
+.slot.empty span{opacity:.5}
+.box{background:var(--surf);border:2px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}
+.box p{margin:6px 0}
+input,textarea{width:100%;border:2px solid var(--line);border-radius:14px;padding:12px;font:400 17px 'Fredoka',system-ui,sans-serif;background:var(--bg);color:var(--ink);margin-top:8px}
+.sc{display:flex;gap:12px;align-items:center;margin-top:8px}.sc .big{font-size:44px}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;display:flex;background:var(--surf);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;border:0;background:none;color:var(--mute);font:600 15px 'Fredoka',system-ui,sans-serif;padding:8px;cursor:pointer}
+nav button span{display:block;font-size:22px}nav button.on{color:var(--accent)}
+[hidden]{display:none!important}
+.note{font-size:14px;color:var(--mute);text-align:center;margin-top:10px}
+#modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px;z-index:9}
+#modal div.in{background:var(--surf);border-radius:26px;padding:22px;max-width:380px;width:100%}
+#modal h2{margin:0 0 6px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<section id="home">
+  <h1>Kunterbunt</h1><p id="prog"></p>
+  <div class="card" id="card"><div><span class="big" id="ci">🎴</span><small id="ctype">Deine Karte</small></div><b id="ctext">Los geht’s mit einer kleinen Aufgabe.</b></div>
+  <div class="row" id="timers" aria-label="Zeitlimit"><button class="chip on" data-t="0">Kein Limit</button><button class="chip" data-t="120">2 Min.</button><button class="chip" data-t="300">5 Min.</button></div>
+  <div class="note">Die Zeit gilt nur für Karten ohne Essen.</div>
+  <button class="btn" id="draw">Karte ziehen</button>
+  <button class="btn alt" id="pause">🫧 Ich brauche eine Pause</button>
+  <button class="btn alt" id="toSend">💌 An Freund:in schicken</button>
+  <div class="box"><b>🔔 Erinnerung</b><div class="row"><input type="time" id="rt" value="18:00" style="margin:0"><button class="chip" id="rs">Speichern</button><button class="chip" id="ro">Aus</button></div><p class="note" style="text-align:left">Die Erinnerung kommt, wenn die App offen ist.</p></div>
+</section>
+
+<section id="play" hidden>
+  <h1 id="ptitle"></h1><span class="big" id="pi"></span><p id="pcard" style="margin-top:8px;font-size:20px;color:var(--ink)"></p>
+  <div class="timer" id="clock" hidden></div>
+  <label class="btn" id="plabel"><span id="ptxt">Foto aufnehmen (ohne Filter)</span>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden></label>
+  <img class="prev" id="prev" alt="Dein Foto" hidden>
+  <div id="mood" hidden><p style="margin-top:14px">Wie war’s?</p>
+    <div class="row moods"><button class="chip" data-m="😋">😋</button><button class="chip" data-m="🙂">🙂</button><button class="chip" data-m="🤔">🤔</button><button class="chip" data-m="😮">😮</button></div></div>
+  <button class="btn" id="save" hidden>Zur Sammlung hinzufügen</button>
+  <button class="btn alt" id="skip">Überspringen, kein Problem</button>
+</section>
+
+<section id="album" hidden>
+  <h1>Sammlung</h1><p id="count"></p><p class="note" style="text-align:left">Tippe auf eine leere Karte, um sie zu spielen.</p>
+  <div id="albums"></div>
+  <div class="box"><b>💾 Fortschritt sichern</b><p>Dein Spiel liegt auf diesem Handy. Mit dem Code nimmst du es mit (ohne Fotos).</p>
+    <div class="row"><button class="chip" id="mk">Code erstellen</button><button class="chip" id="ld">Code laden</button></div>
+    <textarea id="code" rows="3" placeholder="Code hier"></textarea></div>
+</section>
+
+<section id="friends" hidden>
+  <h1>Freunde</h1>
+  <div class="box" id="inc" hidden><b>🎁 Du hast eine Herausforderung bekommen</b><p id="ix" style="color:var(--ink)"></p><button class="btn" id="acc">Annehmen</button></div>
+  <div class="box"><b>💌 Karte schicken</b><div class="sc"><span class="big" id="si"></span><span id="sx"></span></div>
+    <button class="btn alt" id="other">Andere Karte</button>
+    <input id="fn" placeholder="Name (kann man auch lassen)">
+    <button class="btn" id="go">Senden</button></div>
+  <div class="box"><b>Gesendet</b><div id="sent"></div></div>
+  <div class="note">Fotos teilen kommt später.</div>
+</section>
+
+<div id="modal" hidden><div class="in"><h2 id="mt"></h2><p id="mx"></p><div id="mb"></div></div></div>
+
+<nav><button class="on" data-v="home"><span>🎴</span>Spielen</button><button data-v="album"><span>🌈</span>Sammlung</button><button data-v="friends"><span>💌</span>Freunde</button></nav>
+
+<script>
+var $=function(i){return document.getElementById(i)},pick=function(a){return a[Math.floor(Math.random()*a.length)]};
+function today(){return new Date().toDateString()}
+var S={done:{},rem:'',sent:[],last:'',shown:'',asked:0};
+try{var raw=localStorage.getItem('kb1');if(raw)S=Object.assign(S,JSON.parse(raw))}catch(e){}
+function save(){try{localStorage.setItem('kb1',JSON.stringify(S))}catch(e){}}
+var CARDS=[],AL=['Farben','Texturen','Formen','Draußen','Wörter','Beim Essen'];
+function add(a,l,i,x,c,f){CARDS.push({id:CARDS.length,a:a,l:l,i:i,x:x,c:c,f:f})}
+[['Rot','🔴','Rotes','#E5484D'],['Orange','🟠','Oranges','#F08A24'],['Gelb','🟡','Gelbes','#E2A90F'],['Grün','🟢','Grünes','#3FA35B'],['Blau','🔵','Blaues','#3B82F6'],['Lila','🟣','Lilafarbenes','#8B5CF6'],['Weiß','⚪','Weißes','#9A94AC'],['Braun','🟤','Braunes','#8A5A3C']]
+ .forEach(function(a){add('Farben',a[0],a[1],'Finde etwas '+a[2]+' und fotografiere es.',a[3])});
+[['Weich','🧸','Finde etwas Weiches.'],['Rau','🪨','Finde etwas Raues.'],['Glatt','🥚','Finde etwas Glattes.'],['Wie Reis','🍚','Finde etwas, das sich wie Reis anfühlt.']]
+ .forEach(function(a){add('Texturen',a[0],a[1],a[2],'#2FA8A0')});
+[['Rund','⭕','Finde etwas Rundes.'],['Spitz','🔺','Finde etwas Spitzes.'],['Mond','🌙','Finde etwas in Halbmondform.'],['Eckig','🔲','Finde etwas Eckiges.']]
+ .forEach(function(a){add('Formen',a[0],a[1],a[2],'#D6489B')});
+[['Himmel','☁️','Geh kurz vor die Tür. Fotografiere den Himmel.'],['Blatt','🍃','Finde draußen ein schönes Blatt.'],['Baum','🌳','Finde einen Baum und fotografiere ihn.'],['Pfütze','💧','Finde etwas Nasses.']]
+ .forEach(function(a){add('Draußen',a[0],a[1],a[2],'#2E9E5B')});
+[['Langes Wort','🔤','Finde etwas mit einem langen Namen. Sag ihn laut.'],['Reim','🎵','Finde etwas, das sich auf „Maus“ reimt.'],['Mit M','Ⓜ️','Finde etwas, das mit M anfängt.']]
+ .forEach(function(a){add('Wörter',a[0],a[1],a[2],'#E26A2C')});
+[['Farben','🌈','Wenn du isst: Finde 3 Farben auf dem Teller.'],['Hören','👂','Wenn du isst: Hör zu. Wie klingt es?'],['Paar','🎨','Wenn du isst: Welche 2 Farben passen gut zusammen?'],['Pause','⏸️','Wenn du isst: Mach nach dem 1. Bissen kurz Pause. Wie schmeckt es?']]
+ .forEach(function(a){add('Beim Essen',a[0],a[1],a[2],'#B5651D',1)});
+var PAUSE=['Nenne 3 Farben, die du siehst.','Atme 5-mal langsam. Dann zieh eine Karte.','Geh ans Fenster und finde etwas Grünes.'].map(function(x){return{id:-1,a:'Pause',i:'🫧',x:x,c:'#3B82F6',f:1}});
+var cur=null,limit=0,iv=null,photo=null,mood='',inc=null,sendC=null;
+
+function show(v){['home','play','album','friends'].forEach(function(s){$(s).hidden=s!==v});
+ document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v||(v==='play'&&b.dataset.v==='home'))});window.scrollTo(0,0)}
+function showCard(){var c=$('card');c.classList.remove('flip');void c.offsetWidth;c.classList.add('flip');c.style.background=cur.c;
+ $('ci').textContent=cur.i;$('ctype').textContent=cur.a;$('ctext').textContent=cur.x;$('draw').textContent='Karte starten';$('draw').dataset.go='1'}
+function draw(list){var pool=list;if(list===CARDS){var o=CARDS.filter(function(c){return!S.done[c.id]});pool=o.length?o:CARDS}cur=pick(pool);showCard()}
+function reset(t,x,i){cur=null;$('draw').dataset.go='';$('draw').textContent='Karte ziehen';$('card').style.background='';$('ci').textContent=i||'🎴';$('ctype').textContent=t;$('ctext').textContent=x}
+$('draw').onclick=function(){if(cur&&this.dataset.go)start();else draw(CARDS)};
+$('card').onclick=function(){draw(CARDS)};
+$('pause').onclick=function(){draw(PAUSE)};
+$('toSend').onclick=function(){fillSend(cur&&cur.id>=0?cur:null);show('friends')};
+document.querySelectorAll('#timers .chip').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('#timers .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');limit=+b.dataset.t}});
+
+function start(){show('play');clearInterval(iv);photo=null;mood='';$('file').value='';$('prev').hidden=true;
+ document.querySelectorAll('.moods .chip').forEach(function(x){x.classList.remove('on')});
+ $('ptitle').textContent=cur.a;$('pi').textContent=cur.i;$('pcard').textContent=cur.x;
+ $('plabel').hidden=cur.id<0;$('ptxt').textContent=cur.f?'Foto von deinem Essen (kann man auch lassen)':'Foto aufnehmen (ohne Filter)';
+ $('mood').hidden=!cur.f;$('save').hidden=!cur.f;$('save').textContent=cur.id<0?'Fertig':'Zur Sammlung hinzufügen';
+ var clk=$('clock');
+ if(limit&&!cur.f){var left=limit;clk.hidden=false;var tick=function(){var m=Math.floor(left/60),s=left%60;clk.textContent=m+':'+(s<10?'0':'')+s;
+  if(left<=0){clearInterval(iv);clk.textContent='Die Zeit ist um. Kein Druck.'}left--};tick();iv=setInterval(tick,1000)}else clk.hidden=true}
+$('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,320/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+  cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+  photo=cv.toDataURL('image/jpeg',.6);$('prev').src=photo;$('prev').hidden=false;$('mood').hidden=false;$('save').hidden=false};im.src=r.result};r.readAsDataURL(f)};
+document.querySelectorAll('.moods .chip').forEach(function(b){b.onclick=function(){
+ document.querySelectorAll('.moods .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');mood=b.dataset.m}});
+$('save').onclick=function(){clearInterval(iv);
+ if(cur.id>=0){if(!photo&&!cur.f)return;S.done[cur.id]={p:photo,m:mood};S.last=today();save();reset('Schön!','Zieh eine neue Karte, wenn du willst.','🎉');render();show('album')}
+ else{reset('Gut gemacht','Zieh eine Karte, wenn du magst.','🫧');show('home')}};
+$('skip').onclick=function(){clearInterval(iv);reset('Deine Karte','Kein Problem. Zieh eine neue Karte, wenn du magst.');show('home')};
+
+function render(){var n=Object.keys(S.done).length,h='';
+ $('prog').textContent=n+' von '+CARDS.length+' gesammelt';$('count').textContent=n+' von '+CARDS.length+' gesammelt';
+ AL.forEach(function(a){var cs=CARDS.filter(function(c){return c.a===a}),k=cs.filter(function(c){return S.done[c.id]}).length;
+  h+='<h2>'+a+' <span style="color:var(--mute);font-size:15px">'+k+'/'+cs.length+'</span></h2><div class="slots">';
+  cs.forEach(function(c){var d=S.done[c.id];
+   if(!d)h+='<div class="slot empty" data-id="'+c.id+'"><span>'+c.i+'</span>'+c.l+'</div>';
+   else h+='<div class="slot" data-id="'+c.id+'" style="background-color:'+c.c+(d.p?';background-image:url('+d.p+')':'')+'">'+(d.p?'':'<span>'+(d.m||c.i)+'</span>')+c.l+'</div>'});
+  h+='</div>'});
+ $('albums').innerHTML=h}
+$('albums').onclick=function(e){var el=e.target.closest('.slot');if(el&&!S.done[el.dataset.id]){cur=CARDS[+el.dataset.id];showCard();start()}};
+$('mk').onclick=function(){var d={};Object.keys(S.done).forEach(function(k){d[k]=S.done[k].m||''});
+ var c=btoa(unescape(encodeURIComponent(JSON.stringify({d:d,r:S.rem,s:S.sent}))));$('code').value=c;try{navigator.clipboard.writeText(c)}catch(e){}};
+$('ld').onclick=function(){try{var o=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));
+ Object.keys(o.d).forEach(function(k){if(!S.done[k])S.done[k]={p:null,m:o.d[k]}});if(o.r)S.rem=o.r;if(o.s)S.sent=o.s;save();render();renderSent();$('code').value='Geladen ✓'}catch(e){$('code').value='Der Code passt nicht.'}};
+
+function fillSend(c){sendC=c||pick(CARDS.filter(function(x){return!x.f}));$('si').textContent=sendC.i;$('sx').textContent=sendC.x}
+function renderSent(){$('sent').innerHTML=S.sent.length?S.sent.map(function(s){return'<p>'+(s.n?s.n+': ':'')+s.x+'</p>'}).join(''):'<p>Noch nichts.</p>'}
+$('other').onclick=function(){fillSend()};
+$('go').onclick=function(){var n=$('fn').value.trim(),link=location.href.split('#')[0]+'#k'+sendC.id,
+ msg=(n?n+', ':'')+'ich fordere dich heraus: '+sendC.x+' '+link;
+ if(navigator.share)navigator.share({text:msg}).catch(function(){});else{try{navigator.clipboard.writeText(msg)}catch(e){}}
+ S.sent.unshift({n:n,x:sendC.x});S.sent=S.sent.slice(0,5);save();renderSent()};
+$('acc').onclick=function(){cur=inc;showCard();start()};
+
+function modal(t,x,btns){$('mt').textContent=t;$('mx').textContent=x;var b=$('mb');b.innerHTML='';
+ btns.forEach(function(o){var e=document.createElement('button');e.className='btn'+(o.alt?' alt':'');e.textContent=o.t;e.onclick=function(){$('modal').hidden=true;if(o.f)o.f()};b.appendChild(e)});$('modal').hidden=false}
+function setRem(t){S.rem=t;if(t)$('rt').value=t;S.shown='';save()}
+$('rs').onclick=function(){setRem($('rt').value);try{Notification.requestPermission()}catch(e){}this.textContent='Gespeichert ✓';var b=this;setTimeout(function(){b.textContent='Speichern'},1500)};
+$('ro').onclick=function(){setRem('');$('rs').textContent='Speichern'};
+function check(){if(!S.rem||S.shown===today()||S.last===today())return;var d=new Date(),hm=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+ if(hm>=S.rem){S.shown=today();save();
+  modal('Zeit für deine Karte','Eine kleine Aufgabe wartet auf dich.',[{t:'Karte ziehen',f:function(){show('home');draw(CARDS)}},{t:'Später',alt:1}]);
+  try{if(window.Notification&&Notification.permission==='granted')new Notification('Kunterbunt',{body:'Deine Karte ist da.'})}catch(e){}}}
+document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+
+if(S.rem)$('rt').value=S.rem;
+render();renderSent();fillSend();
+var m=location.hash.match(/^#k(\d+)$/);
+if(m&&CARDS[+m[1]]){inc=CARDS[+m[1]];$('inc').hidden=false;$('ix').textContent=inc.i+' '+inc.x;show('friends')}
+else if(!S.asked)setTimeout(function(){S.asked=1;save();modal('Soll ich dich erinnern?','Eine kleine Karte pro Tag. Wann passt es?',
+ [{t:'Um 12:00',f:function(){setRem('12:00')}},{t:'Um 18:00',f:function(){setRem('18:00')}},{t:'Nein, danke',alt:1}])},1200);
+check();setInterval(check,30000);
+</script>
+</body>
+</html>
