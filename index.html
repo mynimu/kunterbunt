@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#6C4CF1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kunterbunt">
 <title>Kunterbunt – Prototyp</title>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -117,13 +124,13 @@ function add(a,l,i,x,c,f){CARDS.push({id:CARDS.length,a:a,l:l,i:i,x:x,c:c,f:f})}
 [['Farben','🌈','Wenn du isst: Finde 3 Farben auf dem Teller.'],['Hören','👂','Wenn du isst: Hör zu. Wie klingt es?'],['Paar','🎨','Wenn du isst: Welche 2 Farben passen gut zusammen?'],['Pause','⏸️','Wenn du isst: Mach nach dem 1. Bissen kurz Pause. Wie schmeckt es?']]
  .forEach(function(a){add('Beim Essen',a[0],a[1],a[2],'#B5651D',1)});
 var PAUSE=['Nenne 3 Farben, die du siehst.','Atme 5-mal langsam. Dann zieh eine Karte.','Geh ans Fenster und finde etwas Grünes.'].map(function(x){return{id:-1,a:'Pause',i:'🫧',x:x,c:'#3B82F6',f:1}});
-var cur=null,limit=0,iv=null,photo=null,mood='',inc=null,sendC=null;
+var cur=null,limit=0,iv=null,photo=null,mood='',inc=null,sendC=null,fromChal=false;
 
 function show(v){['home','play','album','friends'].forEach(function(s){$(s).hidden=s!==v});
  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.v===v||(v==='play'&&b.dataset.v==='home'))});window.scrollTo(0,0)}
 function showCard(){var c=$('card');c.classList.remove('flip');void c.offsetWidth;c.classList.add('flip');c.style.background=cur.c;
  $('ci').textContent=cur.i;$('ctype').textContent=cur.a;$('ctext').textContent=cur.x;$('draw').textContent='Karte starten';$('draw').dataset.go='1'}
-function draw(list){var pool=list;if(list===CARDS){var o=CARDS.filter(function(c){return!S.done[c.id]});pool=o.length?o:CARDS}cur=pick(pool);showCard()}
+function draw(list){fromChal=false;var pool=list;if(list===CARDS){var o=CARDS.filter(function(c){return!S.done[c.id]});pool=o.length?o:CARDS}cur=pick(pool);showCard()}
 function reset(t,x,i){cur=null;$('draw').dataset.go='';$('draw').textContent='Karte ziehen';$('card').style.background='';$('ci').textContent=i||'🎴';$('ctype').textContent=t;$('ctext').textContent=x}
 $('draw').onclick=function(){if(cur&&this.dataset.go)start();else draw(CARDS)};
 $('card').onclick=function(){draw(CARDS)};
@@ -147,7 +154,7 @@ $('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new Fi
 document.querySelectorAll('.moods .chip').forEach(function(b){b.onclick=function(){
  document.querySelectorAll('.moods .chip').forEach(function(x){x.classList.remove('on')});b.classList.add('on');mood=b.dataset.m}});
 $('save').onclick=function(){clearInterval(iv);
- if(cur.id>=0){if(!photo&&!cur.f)return;S.done[cur.id]={p:photo,m:mood};S.last=today();save();reset('Schön!','Zieh eine neue Karte, wenn du willst.','🎉');render();show('album')}
+ if(cur.id>=0){if(!photo&&!cur.f)return;S.done[cur.id]={p:photo,m:mood};S.last=today();save();var c0=cur,p0=photo,w0=fromChal;reset('Schön!','Zieh eine neue Karte, wenn du willst.','🎉');render();show('album');if(w0)askBack(c0,p0)}
  else{reset('Gut gemacht','Zieh eine Karte, wenn du magst.','🫧');show('home')}};
 $('skip').onclick=function(){clearInterval(iv);reset('Deine Karte','Kein Problem. Zieh eine neue Karte, wenn du magst.');show('home')};
 
@@ -160,7 +167,7 @@ function render(){var n=Object.keys(S.done).length,h='';
    else h+='<div class="slot" data-id="'+c.id+'" style="background-color:'+c.c+(d.p?';background-image:url('+d.p+')':'')+'">'+(d.p?'':'<span>'+(d.m||c.i)+'</span>')+c.l+'</div>'});
   h+='</div>'});
  $('albums').innerHTML=h}
-$('albums').onclick=function(e){var el=e.target.closest('.slot');if(el&&!S.done[el.dataset.id]){cur=CARDS[+el.dataset.id];showCard();start()}};
+$('albums').onclick=function(e){var el=e.target.closest('.slot');if(el&&!S.done[el.dataset.id]){fromChal=false;cur=CARDS[+el.dataset.id];showCard();start()}};
 $('mk').onclick=function(){var d={};Object.keys(S.done).forEach(function(k){d[k]=S.done[k].m||''});
  var c=btoa(unescape(encodeURIComponent(JSON.stringify({d:d,r:S.rem,s:S.sent}))));$('code').value=c;try{navigator.clipboard.writeText(c)}catch(e){}};
 $('ld').onclick=function(){try{var o=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));
@@ -173,8 +180,15 @@ $('go').onclick=function(){var n=$('fn').value.trim(),link=location.href.split('
  msg=(n?n+', ':'')+'ich fordere dich heraus: '+sendC.x+' '+link;
  if(navigator.share)navigator.share({text:msg}).catch(function(){});else{try{navigator.clipboard.writeText(msg)}catch(e){}}
  S.sent.unshift({n:n,x:sendC.x});S.sent=S.sent.slice(0,5);save();renderSent()};
-$('acc').onclick=function(){cur=inc;showCard();start()};
+$('acc').onclick=function(){cur=inc;fromChal=true;showCard();start()};
 
+function sendBack(c,p,withPhoto){var msg='Erledigt ✓ '+c.i+' '+c.x;
+ function txt(){if(navigator.share)navigator.share({text:msg}).catch(function(){});else{try{navigator.clipboard.writeText(msg)}catch(e){}}}
+ if(withPhoto&&p){fetch(p).then(function(r){return r.blob()}).then(function(b){var f=new File([b],'kunterbunt.jpg',{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],text:msg}).catch(function(){});else txt()}).catch(txt)}else txt()}
+function askBack(c,p){var b=[];if(p)b.push({t:'📷 Foto zurückschicken',f:function(){sendBack(c,p,true)}});
+ b.push({t:'✓ Nur „erledigt“ sagen',alt:!!p,f:function(){sendBack(c,p,false)}});b.push({t:'Nein, danke',alt:1});
+ modal('Geschafft!','Möchtest du es zurückschicken? Du entscheidest.',b)}
 function modal(t,x,btns){$('mt').textContent=t;$('mx').textContent=x;var b=$('mb');b.innerHTML='';
  btns.forEach(function(o){var e=document.createElement('button');e.className='btn'+(o.alt?' alt':'');e.textContent=o.t;e.onclick=function(){$('modal').hidden=true;if(o.f)o.f()};b.appendChild(e)});$('modal').hidden=false}
 function setRem(t){S.rem=t;if(t)$('rt').value=t;S.shown='';save()}
@@ -193,6 +207,7 @@ if(m&&CARDS[+m[1]]){inc=CARDS[+m[1]];$('inc').hidden=false;$('ix').textContent=i
 else if(!S.asked)setTimeout(function(){S.asked=1;save();modal('Soll ich dich erinnern?','Eine kleine Karte pro Tag. Wann passt es?',
  [{t:'Um 12:00',f:function(){setRem('12:00')}},{t:'Um 18:00',f:function(){setRem('18:00')}},{t:'Nein, danke',alt:1}])},1200);
 check();setInterval(check,30000);
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
 </script>
 </body>
 </html>
