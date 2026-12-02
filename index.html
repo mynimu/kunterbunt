@@ -71,7 +71,7 @@ nav button span{display:block;font-size:22px}nav button.on{color:var(--accent)}
 <section id="play" hidden>
   <h1 id="ptitle"></h1><span class="big" id="pi"></span><p id="pcard" style="margin-top:8px;font-size:20px;color:var(--ink)"></p>
   <div class="timer" id="clock" hidden></div>
-  <label class="btn" id="plabel"><span id="ptxt">Foto aufnehmen (ohne Filter)</span>
+  <label class="btn" id="plabel"><span id="ptxt">Foto machen</span>
     <input type="file" id="file" accept="image/*" capture="environment" hidden></label>
   <img class="prev" id="prev" alt="Dein Foto" hidden>
   <div id="mood" hidden><p style="margin-top:14px">Wie war’s?</p>
@@ -142,7 +142,7 @@ document.querySelectorAll('#timers .chip').forEach(function(b){b.onclick=functio
 function start(){show('play');clearInterval(iv);photo=null;mood='';$('file').value='';$('prev').hidden=true;
  document.querySelectorAll('.moods .chip').forEach(function(x){x.classList.remove('on')});
  $('ptitle').textContent=cur.a;$('pi').textContent=cur.i;$('pcard').textContent=cur.x;
- $('plabel').hidden=cur.id<0;$('ptxt').textContent=cur.f?'Foto von deinem Essen (kann man auch lassen)':'Foto aufnehmen (ohne Filter)';
+ $('plabel').hidden=cur.id<0;$('ptxt').textContent=cur.f?'Foto von deinem Essen (kann man auch lassen)':'Foto machen';
  $('mood').hidden=!cur.f;$('save').hidden=!cur.f;$('save').textContent=cur.id<0?'Fertig':'Zur Sammlung hinzufügen';
  var clk=$('clock');
  if(limit&&!cur.f){var left=limit;clk.hidden=false;var tick=function(){var m=Math.floor(left/60),s=left%60;clk.textContent=m+':'+(s<10?'0':'')+s;
@@ -180,7 +180,7 @@ $('go').onclick=function(){var n=$('fn').value.trim(),link=location.href.split('
  msg=(n?n+', ':'')+'ich fordere dich heraus: '+sendC.x+' '+link;
  if(navigator.share)navigator.share({text:msg}).catch(function(){});else{try{navigator.clipboard.writeText(msg)}catch(e){}}
  S.sent.unshift({n:n,x:sendC.x});S.sent=S.sent.slice(0,5);save();renderSent()};
-$('acc').onclick=function(){cur=inc;fromChal=true;showCard();start()};
+$('acc').onclick=function(){cur=inc;fromChal=true;$('inc').hidden=true;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}showCard();start()};
 
 function sendBack(c,p,withPhoto){var msg='Erledigt ✓ '+c.i+' '+c.x;
  function txt(){if(navigator.share)navigator.share({text:msg}).catch(function(){});else{try{navigator.clipboard.writeText(msg)}catch(e){}}}
@@ -202,8 +202,10 @@ document.querySelectorAll('nav button').forEach(function(b){b.onclick=function()
 
 if(S.rem)$('rt').value=S.rem;
 render();renderSent();fillSend();
-var m=location.hash.match(/^#k(\d+)$/);
-if(m&&CARDS[+m[1]]){inc=CARDS[+m[1]];$('inc').hidden=false;$('ix').textContent=inc.i+' '+inc.x;show('friends')}
+function readHash(){var m=location.hash.match(/^#k(\d+)$/);
+ if(m&&CARDS[+m[1]]){inc=CARDS[+m[1]];$('inc').hidden=false;$('ix').textContent=inc.i+' '+inc.x;show('friends');return true}return false}
+window.addEventListener('hashchange',readHash);
+if(readHash()){}
 else if(!S.asked)setTimeout(function(){S.asked=1;save();modal('Soll ich dich erinnern?','Eine kleine Karte pro Tag. Wann passt es?',
  [{t:'Um 12:00',f:function(){setRem('12:00')}},{t:'Um 18:00',f:function(){setRem('18:00')}},{t:'Nein, danke',alt:1}])},1200);
 check();setInterval(check,30000);
