@@ -73,7 +73,7 @@ select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);b
         <option value="60">60 min</option>
       </select>
     </label>
-    <div class="row"><button id="notifBtn">Enable notifications</button></div>
+    <div class="row"><button id="notifBtn">Enable notifications</button><button id="notifTestBtn">Test notification</button></div>
     <p class="muted" id="notifNote">Alerts show only while this page is open. Keep it in a pinned tab.</p>
     <div class="row">
       <button id="exportBtn">Export data</button>
@@ -166,9 +166,24 @@ function nudge(){
   showCard(c);
   expireAt = Date.now() + EXPIRE_MS;
   if (navigator.vibrate) { try { navigator.vibrate([200,100,200]); } catch(e){} }
-  if ("Notification" in window && Notification.permission === "granted") {
-    try { notif = new Notification("Time for a tiny move " + c.e, {body: c.t + ": " + c.d, tag: "movenudge"}); } catch(e){}
-  }
+  notify("Time for a tiny move " + c.e, c.t + ": " + c.d);
+}
+
+function notifyMsg(m){ $("notifNote").textContent = m; }
+function notify(title, body){
+  if (!("Notification" in window)) { notifyMsg("This browser has no notification support."); return; }
+  if (Notification.permission !== "granted") { notifyMsg("Notifications are not allowed yet. Tap Enable notifications."); return; }
+  var opts = {body: body, tag: "movenudge", vibrate: [200,100,200]};
+  var viaPage = function(){
+    try { notif = new Notification(title, opts); }
+    catch(e) { notifyMsg("Notification failed: " + e.message + ". On Android this needs https plus sw.js next to the page."); }
+  };
+  if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+    navigator.serviceWorker.register("sw.js")
+      .then(function(){ return navigator.serviceWorker.ready; })
+      .then(function(reg){ return reg.showNotification(title, opts); })
+      .catch(function(e){ notifyMsg("sw.js problem: " + e.message + ". Upload sw.js next to this page."); viaPage(); });
+  } else viaPage();
 }
 
 function scheduleNext(mult){ nextAt = Date.now() + S.interval * 60000 * (mult || 1); }
@@ -269,9 +284,14 @@ $("importFile").onchange = function(){
   r.readAsText(f);
   this.value = "";
 };
-if (window.isSecureContext === false) {
-  $("notifNote").textContent = "Notifications need a secure address (https). Open this from a hosted link, not a local file.";
+if (location.protocol === "file:" || window.isSecureContext === false) {
+  notifyMsg("⚠️ Opened as a local file: phone notifications will not work here. Host it on https (with sw.js beside it).");
 }
+$("notifTestBtn").onclick = function(){
+  if (!("Notification" in window)) return notifyMsg("This browser has no notification support.");
+  var go = function(){ notify("Test 🌿", "If you see this, notifications work."); };
+  if (Notification.permission === "default") Notification.requestPermission().then(go); else go();
+};
 
 function fillHours(sel, from, to, val){
   for (var h = from; h <= to; h++) {
