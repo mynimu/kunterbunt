@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Move Nudge</title>
+<style>
+:root{--bg:#f6f7f4;--card:#fff;--text:#1f2a24;--muted:#66736b;--accent:#2f8f5b;--accent-t:#fff;--line:#dfe4de;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141a17;--card:#1e2723;--text:#e8efe9;--muted:#93a39a;--accent:#4cc486;--accent-t:#0d1a13;--line:#2c3832}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+main{max-width:480px;margin:0 auto;padding:16px}
+h1{font-size:1.3rem;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.big{font-size:2.2rem;font-weight:700;color:var(--accent)}
+.card-emoji{font-size:2.4rem}
+.card-title{font-size:1.2rem;font-weight:700;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);padding:10px 14px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-t);border-color:var(--accent);font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:8px}
+.badge{padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:.85rem;color:var(--muted)}
+.badge.on{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+select{font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.muted{color:var(--muted);font-size:.85rem}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>🌿 Move Nudge</h1>
+  <p class="sub">Tiny moves, no pressure. Skipping is always fine.</p>
+
+  <div class="box">
+    <div class="muted">Moves today</div>
+    <div class="big" id="count">0</div>
+    <div class="muted" id="status"></div>
+    <div class="row">
+      <button id="pauseBtn">Pause</button>
+      <button id="testBtn">Try a nudge now</button>
+    </div>
+  </div>
+
+  <div class="box hidden" id="cardBox">
+    <div class="card-emoji" id="cEmoji"></div>
+    <div class="card-title" id="cTitle"></div>
+    <div id="cDesc"></div>
+    <div class="muted" id="cTimer"></div>
+    <div class="row">
+      <button class="primary" id="doBtn">Did it ✓</button>
+      <button id="timerBtn">60s timer</button>
+      <button id="swapBtn">Swap</button>
+      <button id="laterBtn">Later</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <strong>Badges</strong>
+    <div class="badges" id="badges" style="margin-top:8px"></div>
+  </div>
+
+  <div class="box">
+    <strong>Settings</strong>
+    <label>Start of day <select id="startSel"></select></label>
+    <label>End of day <select id="endSel"></select></label>
+    <label>Nudge every
+      <select id="intSel">
+        <option value="30">30 min</option>
+        <option value="45">45 min</option>
+        <option value="60">60 min</option>
+      </select>
+    </label>
+    <div class="row"><button id="notifBtn">Enable notifications</button></div>
+    <p class="muted" id="notifNote">Alerts show only while this page is open. Keep it in a pinned tab.</p>
+    <div class="row">
+      <button id="exportBtn">Export data</button>
+      <button id="importBtn">Import data</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden">
+    </div>
+    <p class="muted" id="dataNote">Back up your data before moving the app to a new address.</p>
+  </div>
+</main>
+
+<script>
+(function(){
+"use strict";
+var KEY = "movenudge";
+var VERSION = 1;
+var EXPIRE_MS = 10 * 60 * 1000;
+
+/* ---- Storage with versioned migrations (add new steps for future versions) ---- */
+var DEFAULTS = {v: VERSION, start: 9, end: 18, interval: 45, paused: false, total: 0, days: {}, badges: []};
+var MIGRATIONS = {
+  // 2: function(s){ s.newField = "x"; return s; }
+};
+function load(){
+  var s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ s = {}; }
+  var v = s.v || 0;
+  s = Object.assign({}, DEFAULTS, s);
+  while (v < VERSION) { v++; if (MIGRATIONS[v]) s = MIGRATIONS[v](s); }
+  s.v = VERSION;
+  return s;
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+var S = load();
+
+/* ---- Content (extend here) ---- */
+var CARDS = [
+  {e:"🙆", t:"Shoulder rolls", d:"Roll both shoulders back 10 times, slow and big."},
+  {e:"🪟", t:"Window walk", d:"Walk to a window and look far away for 20 seconds."},
+  {e:"🐈", t:"Stretch like a cat", d:"Reach arms overhead, arch and stretch as long as you can."},
+  {e:"🏋️", t:"10 squats", d:"Easy pace. Stand up fully each time."},
+  {e:"🧱", t:"Wall push-ups", d:"10 push-ups against a wall."},
+  {e:"💧", t:"Water run", d:"Refill your water and take a few sips."},
+  {e:"🦒", t:"Neck release", d:"Tilt your ear to each shoulder and hold 15 seconds."},
+  {e:"🕺", t:"Dance break", d:"One song chorus of free dancing. Nobody is watching."},
+  {e:"🦵", t:"Calf raises", d:"Rise on your toes 15 times while standing."},
+  {e:"🌀", t:"Torso twists", d:"Stand, twist gently left and right 10 times."},
+  {e:"🤸", t:"Hip circles", d:"Hands on hips, 8 circles each direction."},
+  {e:"🚶", t:"Hallway lap", d:"One lap around the room or hallway at a brisk pace."}
+];
+var BADGES = [
+  {id:"first", n:"First Step", f:function(){return S.total>=1;}},
+  {id:"hat", n:"Hat Trick (3 in a day)", f:function(){return today()>=3;}},
+  {id:"reg", n:"Regular Mover (10)", f:function(){return S.total>=10;}},
+  {id:"hero", n:"Full Day Hero (6 in a day)", f:function(){return today()>=6;}},
+  {id:"master", n:"Move Master (25)", f:function(){return S.total>=25;}}
+];
+
+/* ---- State kept in memory only (skips are never stored) ---- */
+var nextAt = null, expireAt = null, active = null, ignored = 0, lastIdx = -1;
+var timerId = null, notif = null;
+
+function $(id){ return document.getElementById(id); }
+function dayKey(){ var d = new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function today(){ return S.days[dayKey()] || 0; }
+function inHours(){ var h = new Date().getHours(); return h >= S.start && h < S.end; }
+function fmt(ts){ return new Date(ts).toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"}); }
+
+function pickCard(){
+  var i; do { i = Math.floor(Math.random()*CARDS.length); } while (i === lastIdx && CARDS.length > 1);
+  lastIdx = i; return CARDS[i];
+}
+
+function showCard(card){
+  active = card;
+  $("cEmoji").textContent = card.e;
+  $("cTitle").textContent = card.t;
+  $("cDesc").textContent = card.d;
+  $("cTimer").textContent = "";
+  $("cardBox").classList.remove("hidden");
+}
+function hideCard(){
+  active = null; expireAt = null;
+  clearInterval(timerId); timerId = null;
+  $("cardBox").classList.add("hidden");
+  if (notif) { try { notif.close(); } catch(e){} notif = null; }
+}
+
+function nudge(){
+  var c = pickCard();
+  showCard(c);
+  expireAt = Date.now() + EXPIRE_MS;
+  if (navigator.vibrate) { try { navigator.vibrate([200,100,200]); } catch(e){} }
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { notif = new Notification("Time for a tiny move " + c.e, {body: c.t + ": " + c.d, tag: "movenudge"}); } catch(e){}
+  }
+}
+
+function scheduleNext(mult){ nextAt = Date.now() + S.interval * 60000 * (mult || 1); }
+
+function tick(){
+  var now = Date.now();
+  if (S.paused || !inHours()) { nextAt = null; if (active) hideCard(); render(); return; }
+  if (nextAt === null) scheduleNext();
+  if (active && expireAt && now >= expireAt) {
+    hideCard(); ignored++;
+    scheduleNext(ignored >= 3 ? 2 : 1); // back off quietly after repeated ignores
+  } else if (!active && now >= nextAt) {
+    nudge();
+  }
+  render();
+}
+
+function complete(){
+  var k = dayKey();
+  S.days[k] = (S.days[k] || 0) + 1;
+  S.total++;
+  var fresh = [];
+  BADGES.forEach(function(b){ if (S.badges.indexOf(b.id) < 0 && b.f()) { S.badges.push(b.id); fresh.push(b.n); } });
+  save();
+  ignored = 0; hideCard(); scheduleNext();
+  if (fresh.length) alert("New badge: " + fresh.join(", ") + " 🎉");
+  render();
+}
+
+function render(){
+  $("count").textContent = today();
+  var st;
+  if (S.paused) st = "Paused. No nudges.";
+  else if (!inHours()) st = "Off hours. Quiet until " + S.start + ":00.";
+  else if (active) st = "Nudge waiting. Ignore it if you're busy.";
+  else if (nextAt) st = "Next nudge around " + fmt(nextAt) + ".";
+  else st = "";
+  $("status").textContent = st;
+  $("pauseBtn").textContent = S.paused ? "Resume" : "Pause";
+  $("badges").innerHTML = "";
+  BADGES.forEach(function(b){
+    var el = document.createElement("span");
+    var on = S.badges.indexOf(b.id) >= 0;
+    el.className = "badge" + (on ? " on" : "");
+    el.textContent = (on ? "🏅 " : "🔒 ") + b.n;
+    $("badges").appendChild(el);
+  });
+  var n = $("notifNote"), btn = $("notifBtn");
+  if (!("Notification" in window)) { btn.classList.add("hidden"); n.textContent = "This browser has no notifications. In-page cards still work."; }
+  else if (Notification.permission === "granted") { btn.classList.add("hidden"); }
+}
+
+/* ---- Controls ---- */
+$("doBtn").onclick = complete;
+$("swapBtn").onclick = function(){ showCard(pickCard()); };
+$("laterBtn").onclick = function(){ hideCard(); nextAt = Date.now() + 10*60000; render(); };
+$("timerBtn").onclick = function(){
+  if (timerId) return;
+  var left = 60;
+  $("cTimer").textContent = "60s…";
+  timerId = setInterval(function(){
+    left--;
+    if (left <= 0) { clearInterval(timerId); timerId = null; $("cTimer").textContent = "Nice! Tap “Did it”."; if (navigator.vibrate) navigator.vibrate(300); }
+    else $("cTimer").textContent = left + "s…";
+  }, 1000);
+};
+$("pauseBtn").onclick = function(){ S.paused = !S.paused; save(); nextAt = null; tick(); };
+$("testBtn").onclick = function(){ if (!active) nudge(); render(); };
+$("notifBtn").onclick = function(){
+  if ("Notification" in window) Notification.requestPermission().then(render);
+};
+
+$("exportBtn").onclick = function(){
+  var blob = new Blob([JSON.stringify(S, null, 2)], {type: "application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "movenudge-backup-" + dayKey() + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  $("dataNote").textContent = "Exported. Keep the file somewhere safe.";
+};
+$("importBtn").onclick = function(){ $("importFile").click(); };
+$("importFile").onchange = function(){
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try {
+      var o = JSON.parse(r.result);
+      if (!o || typeof o !== "object" || typeof o.total !== "number") throw new Error("bad");
+      localStorage.setItem(KEY, JSON.stringify(o));
+      S = load(); save();
+      $("startSel").value = S.start; $("endSel").value = S.end; $("intSel").value = String(S.interval);
+      nextAt = null; tick();
+      $("dataNote").textContent = "Imported " + S.total + " moves. Welcome back!";
+    } catch(e) { $("dataNote").textContent = "That file doesn’t look like a Move Nudge backup."; }
+  };
+  r.readAsText(f);
+  this.value = "";
+};
+if (window.isSecureContext === false) {
+  $("notifNote").textContent = "Notifications need a secure address (https). Open this from a hosted link, not a local file.";
+}
+
+function fillHours(sel, from, to, val){
+  for (var h = from; h <= to; h++) {
+    var o = document.createElement("option");
+    o.value = h; o.textContent = (h < 10 ? "0" : "") + h + ":00";
+    sel.appendChild(o);
+  }
+  sel.value = val;
+}
+fillHours($("startSel"), 0, 23, S.start);
+fillHours($("endSel"), 1, 24, S.end);
+$("intSel").value = String(S.interval);
+$("startSel").onchange = function(){ S.start = +this.value; save(); nextAt = null; tick(); };
+$("endSel").onchange = function(){ S.end = +this.value; save(); nextAt = null; tick(); };
+$("intSel").onchange = function(){ S.interval = +this.value; save(); scheduleNext(); render(); };
+
+save();
+tick();
+setInterval(tick, 15000);
+document.addEventListener("visibilitychange", tick);
+})();
+</script>
+</body>
+</html>
